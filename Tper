@@ -1,0 +1,223 @@
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- 清理舊GUI
+pcall(function() if CoreGui:FindFirstChild("LobbyRampUI") then CoreGui.LobbyRampUI:Destroy() end end)
+pcall(function() if playerGui:FindFirstChild("LobbyRampUI") then playerGui.LobbyRampUI:Destroy() end end)
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "LobbyRampUI"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 99999
+
+local ok = false
+if not ok then ok = pcall(function() if type(gethui)=="function" then screenGui.Parent=gethui() else error() end end) end
+if not ok then ok = pcall(function() screenGui.Parent = CoreGui end) end
+if not ok then screenGui.Parent = playerGui end
+
+-- 主框架
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 160)
+frame.Position = UDim2.new(0, 20, 0, 100)
+frame.BackgroundColor3 = Color3.fromRGB(14, 10, 8)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(160, 45, 15)
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+-- 排版
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 6)
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.Parent = frame
+
+local padding = Instance.new("UIPadding")
+padding.PaddingTop = UDim.new(0, 8)
+padding.PaddingBottom = UDim.new(0, 8)
+padding.PaddingLeft = UDim.new(0, 8)
+padding.PaddingRight = UDim.new(0, 8)
+padding.Parent = frame
+
+-- 標題列
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 24)
+titleBar.BackgroundTransparency = 1
+titleBar.LayoutOrder = 1
+titleBar.Parent = frame
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -28, 1, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "LobbyRamp 工具"
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 13
+titleLabel.TextColor3 = Color3.fromRGB(255, 160, 60)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 22, 0, 22)
+closeBtn.Position = UDim2.new(1, -22, 0, 1)
+closeBtn.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+closeBtn.Text = "X"
+closeBtn.TextSize = 11
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.Parent = titleBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
+closeBtn.MouseButton1Click:Connect(function() screenGui:Destroy() end)
+
+-- 傳送按鈕
+local tpBtn = Instance.new("TextButton")
+tpBtn.Size = UDim2.new(1, 0, 0, 32)
+tpBtn.BackgroundColor3 = Color3.fromRGB(220, 80, 30)
+tpBtn.Text = "傳送到 LobbyRamp"
+tpBtn.TextSize = 13
+tpBtn.Font = Enum.Font.GothamBold
+tpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+tpBtn.LayoutOrder = 2
+tpBtn.Parent = frame
+Instance.new("UICorner", tpBtn).CornerRadius = UDim.new(0, 6)
+
+-- 距離按鈕
+local distBtn = Instance.new("TextButton")
+distBtn.Size = UDim2.new(1, 0, 0, 32)
+distBtn.BackgroundColor3 = Color3.fromRGB(60, 100, 180)
+distBtn.Text = "顯示與 LobbyRamp 的距離"
+distBtn.TextSize = 13
+distBtn.Font = Enum.Font.GothamBold
+distBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+distBtn.LayoutOrder = 3
+distBtn.Parent = frame
+Instance.new("UICorner", distBtn).CornerRadius = UDim.new(0, 6)
+
+-- 距離顯示標籤（在距離按鈕下方）
+local distLabel = Instance.new("TextLabel")
+distLabel.Size = UDim2.new(1, 0, 0, 30)
+distLabel.BackgroundColor3 = Color3.fromRGB(28, 20, 14)
+distLabel.Text = "---"
+distLabel.TextSize = 12
+distLabel.Font = Enum.Font.Gotham
+distLabel.TextColor3 = Color3.fromRGB(255, 230, 200)
+distLabel.TextWrapped = true
+distLabel.LayoutOrder = 4
+distLabel.Parent = frame
+Instance.new("UICorner", distLabel).CornerRadius = UDim.new(0, 5)
+
+-- 自動調整框架高度
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    frame.Size = UDim2.new(0, 220, 0, layout.AbsoluteContentSize.Y + 16)
+end)
+
+-- 拖曳
+local dragging, dragStart, startPos
+titleBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- 取得所有 LobbyRamp 的代表 BasePart
+local function getLobbyRamps()
+    local results = {}
+    local lobby = Workspace:FindFirstChild("Lobby")
+    if not lobby then return results end
+    for _, obj in ipairs(lobby:GetChildren()) do
+        if obj.Name == "LobbyRamp" then
+            local part = nil
+            if obj:IsA("BasePart") then
+                part = obj
+            elseif obj:IsA("Model") and obj.PrimaryPart then
+                part = obj.PrimaryPart
+            else
+                for _, p in ipairs(obj:GetDescendants()) do
+                    if p:IsA("BasePart") then part = p break end
+                end
+            end
+            if part then table.insert(results, { obj = obj, part = part }) end
+        end
+    end
+    return results
+end
+
+-- 傳送按鈕邏輯
+tpBtn.MouseButton1Click:Connect(function()
+    local character = player.Character
+    local hrp = character and character:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        distLabel.Text = "❌ 找不到角色"
+        return
+    end
+    local ramps = getLobbyRamps()
+    if #ramps == 0 then
+        distLabel.Text = "❌ 找不到 LobbyRamp"
+        return
+    end
+    hrp.CFrame = ramps[1].part.CFrame + Vector3.new(0, 5, 0)
+    distLabel.Text = "✅ 已傳送（找到 " .. #ramps .. " 個 LobbyRamp）"
+end)
+
+-- 距離按鈕邏輯（按下立即更新一次，並開始持續更新）
+local distLoop = nil
+local distRunning = false
+
+distBtn.MouseButton1Click:Connect(function()
+    distRunning = not distRunning
+
+    if distRunning then
+        distBtn.BackgroundColor3 = Color3.fromRGB(220, 40, 40)
+        distBtn.Text = "停止顯示距離"
+
+        distLoop = task.spawn(function()
+            while distRunning do
+                local character = player.Character
+                local hrp = character and character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local ramps = getLobbyRamps()
+                    if #ramps > 0 then
+                        local lines = {}
+                        for i, r in ipairs(ramps) do
+                            local dist = math.floor((r.part.Position - hrp.Position).Magnitude * 10) / 10
+                            table.insert(lines, "LobbyRamp #"..i..": "..dist.." 單位")
+                        end
+                        distLabel.Text = table.concat(lines, "\n")
+                    else
+                        distLabel.Text = "❌ 找不到 LobbyRamp"
+                    end
+                else
+                    distLabel.Text = "❌ 找不到角色"
+                end
+                task.wait(0.1)
+            end
+        end)
+    else
+        if distLoop then task.cancel(distLoop) distLoop = nil end
+        distBtn.Text = "顯示與 LobbyRamp 的距離"
+        distBtn.BackgroundColor3 = Color3.fromRGB(60, 100, 180)
+        distLabel.Text = "---"
+    end
+end)
+
+print("✅ LobbyRamp 工具已載入")
